@@ -83,10 +83,13 @@ def clients():
 # ------------------------------------------------------------- wireguard
 def server_conf(s, cs):
     wan, net = s["wan_if"], str(SUBNET)
+    # -I (insert at top) so we win over REJECT rules some clouds ship (e.g. Oracle).
     up = (f"iptables -t nat -A POSTROUTING -s {net} -o {wan} -j MASQUERADE; "
-          "iptables -A FORWARD -i wg0 -j ACCEPT; "
-          "iptables -A FORWARD -o wg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT")
-    down = up.replace(" -A ", " -D ")
+          f"iptables -I INPUT -p udp --dport {WG_PORT} -j ACCEPT; "
+          f"iptables -I INPUT -i wg0 -p tcp --dport {PANEL_PORT} -j ACCEPT; "
+          "iptables -I FORWARD -i wg0 -j ACCEPT; "
+          "iptables -I FORWARD -o wg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT")
+    down = up.replace(" -A ", " -D ").replace(" -I ", " -D ")
     out = ["[Interface]", f"Address = {SERVER_IP}/24", f"ListenPort = {WG_PORT}",
            f"PrivateKey = {s['private_key']}", f"PostUp = {up}", f"PostDown = {down}", ""]
     for c in cs:

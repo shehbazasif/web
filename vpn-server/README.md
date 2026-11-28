@@ -16,23 +16,43 @@ so a VPN **cannot** run there. You need a **VPS**, a small virtual server of you
 
 | Option | Price | Notes |
 |---|---|---|
-| **Hostinger VPS KVM 1** | ~$5/mo | Easiest because you already use Hostinger. Pick a country close to you, or the country you want to appear in. |
-| Oracle Cloud "Always Free" | $0 | Free forever, but signup needs a card and setup is fiddlier. |
-| Hetzner / DigitalOcean / Vultr | $4–6/mo | All work the same way. |
+| **Oracle Cloud "Always Free"** | **$0 forever** | Best free choice. Needs a card for identity check only (not charged). See the Oracle steps below. |
+| GitHub Student Pack | $0 (credits) | If you're a student: Azure for Students ($100, no card) or DigitalOcean ($200 credit). |
+| Hostinger VPS KVM 1 | ~$5/mo | Easiest if you can pay later. |
 
 When creating the VPS choose the operating system **Ubuntu 24.04** (plain, no panel).
 
+## Free server: Oracle Cloud step by step
+
+1. Sign up at <https://www.oracle.com/cloud/free/>. Pick your **home region** carefully
+   (it can't be changed; choose the country you want to appear in). A debit or credit card is
+   needed for verification; prepaid or virtual cards are often rejected. Stay on the free tier
+   and you won't be charged.
+2. Menu → **Compute → Instances → Create instance**.
+   - Image: **Canonical Ubuntu 24.04**
+   - Shape: **Ampere A1 (VM.Standard.A1.Flex)**, 1 OCPU, 6 GB RAM (labelled "Always Free eligible").
+     If it says "out of capacity", try again later or choose **VM.Standard.E2.1.Micro**.
+   - Under **Add SSH keys** choose **Generate a key pair** and **download the private key**.
+   - Click **Create** and copy the **Public IP address** once it's running.
+3. Open the VPN port: on the instance page click the **Subnet** → **Security List** →
+   **Add Ingress Rules**: Source CIDR `0.0.0.0/0`, IP protocol **UDP**, destination port **51820**.
+4. Connect from your computer's terminal (Windows: PowerShell):
+   `ssh -i path/to/downloaded.key ubuntu@YOUR_PUBLIC_IP`
+5. Continue with **Setup → step 2** below (the commands are the same).
+
+> Oracle may reclaim free instances that sit almost completely idle for a week. If your server
+> disappears, just create a new one and run the installer again.
+
 ## Setup (about 10 minutes)
 
-**1. Open a terminal on your VPS.**
-In Hostinger: hPanel → VPS → your server → **Browser terminal**.
-(Or from your computer: `ssh root@YOUR_VPS_IP`.)
+**1. Open a terminal on your server.**
+Oracle: see step 4 above. Hostinger: hPanel → VPS → **Browser terminal**.
 
 **2. Get the files and run the installer.** Paste these commands:
 
 ```bash
-apt-get update && apt-get install -y git
-git clone https://github.com/shehbazasif/web.git
+sudo apt-get update && sudo apt-get install -y git
+git clone -b claude/wonderful-feynman-aki0pk https://github.com/shehbazasif/web.git
 cd web/vpn-server && sudo bash install.sh
 ```
 
@@ -46,8 +66,8 @@ The installer prints a **QR code** and a **panel password** (write the password 
 - Tap **+** → **Scan from QR code** → scan it → switch it **on**
 - Visit <https://whatismyipaddress.com>. It should now show your VPS's IP. 🎉
 
-**4. If it doesn't connect:** in Hostinger hPanel → VPS → **Firewall**, add a rule
-allowing **UDP port 51820**. (Other providers call this a "security group" or "firewall".)
+**4. If it doesn't connect:** make sure **UDP port 51820** is allowed in your provider's
+firewall (Oracle: Security List, step 3 above; Hostinger: hPanel → VPS → Firewall).
 
 ## Adding more devices
 
