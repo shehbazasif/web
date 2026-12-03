@@ -1,18 +1,15 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { checkEmailCode, DEMO_MODE, issueEmailCode, requireUser } from '$lib/server/auth';
-
-function safeNext(next: string | null) {
-	return next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
-}
+import { checkEmailCode, DEMO_MODE, issueEmailCode, requireUser, safeNext } from '$lib/server/auth';
 
 export function load(event) {
 	const user = requireUser(event);
 	if (user.emailVerified) redirect(303, safeNext(event.url.searchParams.get('next')));
-	if (!user.emailCode || (user.emailCodeExpires ?? 0) < Date.now()) issueEmailCode(user);
+	let code = user.emailCode;
+	if (!code || (user.emailCodeExpires ?? 0) < Date.now()) code = issueEmailCode(user);
 	return {
 		email: user.email,
 		// No email provider is wired up, so in demo mode we show the "inbox" on screen.
-		demoCode: DEMO_MODE ? user.emailCode : null
+		demoCode: DEMO_MODE ? code : null
 	};
 }
 
@@ -25,8 +22,7 @@ export const actions = {
 		redirect(303, safeNext(event.url.searchParams.get('next')));
 	},
 	resend: async (event) => {
-		const user = requireUser(event);
-		issueEmailCode(user);
+		issueEmailCode(requireUser(event));
 		return { resent: true };
 	}
 };

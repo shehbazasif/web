@@ -1,7 +1,3 @@
-export function money(cents: number) {
-	return 'Rs ' + (cents / 100).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-}
-
 export function date(ts: number) {
 	return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }

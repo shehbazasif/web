@@ -1,8 +1,15 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import ListingCard from '$lib/components/ListingCard.svelte';
 	let { data } = $props();
 	const f = $derived(data.filters);
 	const filtered = $derived(f.q || f.category || f.condition || f.verifiedOnly || f.min || f.max);
+
+	function pageHref(n: number) {
+		const u = new URL(page.url);
+		u.searchParams.set('page', String(n));
+		return u.pathname + u.search;
+	}
 </script>
 
 {#if !filtered}
@@ -42,7 +49,7 @@
 				</select>
 			</div>
 			<div class="field">
-				<span class="label">Price (Rs)</span>
+				<span class="label">Price ({data.currency})</span>
 				<div class="row nowrap">
 					<input name="min" type="number" min="0" placeholder="Min" value={f.min} aria-label="Minimum price" />
 					<input name="max" type="number" min="0" placeholder="Max" value={f.max} aria-label="Maximum price" />
@@ -66,14 +73,21 @@
 		<div class="row results-head">
 			<h2>{f.q ? `Results for “${f.q}”` : f.category || 'Latest listings'}</h2>
 			<span class="spacer"></span>
-			<span class="muted small">{data.listings.length} item{data.listings.length === 1 ? '' : 's'}</span>
+			<span class="muted small">{data.total} item{data.total === 1 ? '' : 's'}</span>
 		</div>
-		{#if data.listings.length}
+		{#if data.items.length}
 			<div class="grid">
-				{#each data.listings as listing (listing.id)}
+				{#each data.items as listing (listing.id)}
 					<ListingCard {listing} />
 				{/each}
 			</div>
+			{#if data.pages > 1}
+				<nav class="pager row" aria-label="Pages">
+					{#if data.page > 1}<a class="btn small" href={pageHref(data.page - 1)}>← Previous</a>{/if}
+					<span class="muted small">Page {data.page} of {data.pages}</span>
+					{#if data.page < data.pages}<a class="btn small" href={pageHref(data.page + 1)}>Next →</a>{/if}
+				</nav>
+			{/if}
 		{:else}
 			<div class="card empty">Nothing matches those filters yet. <a href="/">See everything</a></div>
 		{/if}
@@ -138,6 +152,10 @@
 	}
 	.results-head {
 		margin-bottom: 16px;
+	}
+	.pager {
+		justify-content: center;
+		margin-top: 24px;
 	}
 	.grid {
 		display: grid;

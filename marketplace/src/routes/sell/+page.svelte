@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ListingForm from '$lib/components/ListingForm.svelte';
 	let { data, form } = $props();
-	const empty = { title: '', description: '', price: '', category: '', condition: '', location: '', stock: '1' };
+	const empty = $derived({ title: '', description: '', price: '', currency: data.currency, category: '', condition: '', location: '', stock: '1' });
 </script>
 
 <svelte:head><title>Sell an item · Bazaar</title></svelte:head>

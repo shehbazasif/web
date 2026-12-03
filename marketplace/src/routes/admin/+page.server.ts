@@ -1,62 +1,52 @@
-import { error, fail } from '@sveltejs/kit';
+import { fail } from '@sveltejs/kit';
+import { CURRENCIES, type Rates } from '$lib/currency';
 import { requireAdmin } from '$lib/server/auth';
-import { db, findUser, save } from '$lib/server/db';
+import { getRates, ratesUpdatedAt, setRates } from '$lib/server/rates';
+import { counts } from '$lib/server/users';
+import { decide, pendingQueue, recentDecisions, revoke } from '$lib/server/verifications';
 import type { RequestEvent } from './$types';
 
 export function load(event) {
 	requireAdmin(event);
-	const withUser = (v: (typeof db.verifications)[number]) => {
-		const u = findUser(v.userId);
-		return { ...v, accountName: u?.name ?? '—', email: u?.email ?? '—', accountCreated: u?.createdAt ?? 0 };
-	};
+	const rates = getRates();
 	return {
-		pending: db.verifications.filter((v) => v.status === 'pending').sort((a, b) => a.submittedAt - b.submittedAt).map(withUser),
-		history: db.verifications
-			.filter((v) => v.status !== 'pending')
-			.sort((a, b) => (b.reviewedAt ?? 0) - (a.reviewedAt ?? 0))
-			.slice(0, 20)
-			.map(withUser),
-		counts: {
-			users: db.users.length,
-			verifiedSellers: db.users.filter((u) => u.sellerStatus === 'verified').length,
-			listings: db.listings.filter((l) => l.status === 'active').length,
-			orders: db.orders.length
-		}
+		pending: pendingQueue(),
+		history: recentDecisions(),
+		counts: counts(),
+		fx: { rows: CURRENCIES.map((c) => ({ code: c.code, name: c.name, rate: rates[c.code] })), updatedAt: ratesUpdatedAt() }
 	};
 }
 
-async function decide(event: RequestEvent, approve: boolean) {
+async function review(event: RequestEvent, approve: boolean) {
 	requireAdmin(event);
 	const form = await event.request.formData();
-	const v = db.verifications.find((x) => x.id === String(form.get('id')));
-	if (!v) error(404, 'Request not found');
-	if (v.status !== 'pending') return fail(400, { error: 'That request was already reviewed.' });
-	const note = String(form.get('note') ?? '').trim();
-	if (!approve && note.length < 5) return fail(400, { error: 'Add a short note so the seller knows what to fix.', id: v.id });
-
-	v.status = approve ? 'approved' : 'rejected';
-	v.reviewNote = note || null;
-	v.reviewedAt = Date.now();
-	const user = findUser(v.userId);
-	if (user) user.sellerStatus = approve ? 'verified' : 'rejected';
-	save();
-	return { done: `${v.fullName} was ${approve ? 'approved' : 'rejected'}.` };
+	const note = String(form.get('note') ?? '').trim().slice(0, 500);
+	if (!approve && note.length < 5) return fail(400, { error: 'Add a short note so the seller knows what to fix.' });
+	const r = decide(String(form.get('id')), approve, note || null);
+	if ('error' in r) return fail(400, { error: r.error });
+	return { done: `${r.name} was ${approve ? 'approved' : 'rejected'}.` };
 }
 
 export const actions = {
-	approve: (event) => decide(event, true),
-	reject: (event) => decide(event, false),
+	approve: (event) => review(event, true),
+	reject: (event) => review(event, false),
 	revoke: async (event) => {
 		requireAdmin(event);
+		const r = revoke(String((await event.request.formData()).get('id')));
+		if ('error' in r) return fail(400, { error: r.error });
+		return { done: `Revoked ${r.name}'s seller verification.` };
+	},
+	rates: async (event) => {
+		requireAdmin(event);
 		const form = await event.request.formData();
-		const v = db.verifications.find((x) => x.id === String(form.get('id')));
-		if (!v || v.status !== 'approved') return fail(400, { error: 'Only approved sellers can be revoked.' });
-		v.status = 'rejected';
-		v.reviewNote = 'Verification revoked by an administrator.';
-		v.reviewedAt = Date.now();
-		const user = findUser(v.userId);
-		if (user) user.sellerStatus = 'rejected';
-		save();
-		return { done: `Revoked ${v.fullName}'s seller verification.` };
+		const next: Rates = { USD: 1 };
+		for (const c of CURRENCIES) {
+			if (c.code === 'USD') continue;
+			const v = Number(form.get(c.code));
+			if (!(v > 0 && v < 1_000_000)) return fail(400, { error: `Enter a valid rate for ${c.code}.` });
+			next[c.code] = v;
+		}
+		setRates(next);
+		return { done: 'Exchange rates saved. Listing prices in every currency are updated.' };
 	}
 };

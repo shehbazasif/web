@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { date, money, STATUS_LABEL } from '$lib/format';
+	import { formatMoney } from '$lib/currency';
+	import { date, STATUS_LABEL } from '$lib/format';
 
 	let { data, form } = $props();
 	const tab = $derived(data.tab);
-	const orders = $derived(tab === 'sales' ? data.sales : data.purchases);
+	const orders = $derived(data.orders);
 	const tone: Record<string, string> = { paid: 'brand', shipped: 'warn', delivered: 'ok', cancelled: 'danger' };
 </script>
 
@@ -14,10 +15,10 @@
 	<h1>Orders</h1>
 	<nav class="tabs" aria-label="Order type">
 		<a href="?tab=purchases" aria-current={tab === 'purchases' ? 'page' : undefined} class:active={tab === 'purchases'} data-sveltekit-noscroll>
-			Purchases ({data.purchases.length})
+			Purchases ({data.counts.purchases})
 		</a>
 		<a href="?tab=sales" aria-current={tab === 'sales' ? 'page' : undefined} class:active={tab === 'sales'} data-sveltekit-noscroll>
-			Sales ({data.sales.length})
+			Sales ({data.counts.sales})
 		</a>
 	</nav>
 </div>
@@ -54,10 +55,10 @@
 								<tr>
 									<td><a href="/listings/{item.listingId}">{item.title}</a></td>
 									<td class="muted">× {item.qty}</td>
-									<td class="num">{money(item.priceCents * item.qty)}</td>
+									<td class="num">{formatMoney(item.unitPriceMinor * item.qty, o.currency)}</td>
 								</tr>
 							{/each}
-							<tr><td><b>Total</b></td><td></td><td class="num"><b>{money(o.totalCents)}</b></td></tr>
+							<tr><td><b>Total</b></td><td></td><td class="num"><b>{formatMoney(o.totalMinor, o.currency)}</b></td></tr>
 						</tbody>
 					</table>
 				</div>

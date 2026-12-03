@@ -25,7 +25,8 @@
 	<div class="notice info small">
 		<b>Demo accounts</b><br />
 		Admin: admin@market.test / admin123<br />
-		Verified seller: ayesha@market.test / password123<br />
+		Verified seller (prices in PKR): ayesha@market.test / password123<br />
+		Verified seller (prices in GBP): james@market.test / password123<br />
 		Pending seller: sara@market.test / password123
 	</div>
 </div>

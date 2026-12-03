@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import ProductImage from './ProductImage.svelte';
 
 	type Values = {
 		title: string;
 		description: string;
 		price: string;
+		currency: string;
 		category: string;
 		condition: string;
 		location: string;
@@ -65,8 +67,14 @@
 
 	<div class="grid-2">
 		<div class="field">
-			<label for="price">Price (Rs)</label>
-			<input id="price" name="price" type="number" min="1" step="0.01" required value={values.price} />
+			<label for="price">Price</label>
+			<div class="price-row">
+				<select name="currency" aria-label="Currency" value={values.currency} required>
+					{#each page.data.currencies as c}<option value={c.code}>{c.code}</option>{/each}
+				</select>
+				<input id="price" name="price" type="number" min="0.01" step="0.01" required value={values.price} />
+			</div>
+			<span class="hint">Buyers in other regions see it converted to their currency.</span>
 		</div>
 		<div class="field">
 			<label for="stock">Quantity available</label>
@@ -113,6 +121,14 @@
 </form>
 
 <style>
+	.price-row {
+		display: flex;
+		gap: 8px;
+	}
+	.price-row select {
+		width: 96px;
+		flex: none;
+	}
 	.photo-row {
 		display: flex;
 		gap: 16px;

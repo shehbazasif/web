@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { requireVerifiedSeller } from '$lib/server/auth';
-import { CATEGORIES, CONDITIONS, db, id, save } from '$lib/server/db';
-import { parseListing } from '$lib/server/listings';
+import { createListing, parseListing } from '$lib/server/listings';
+import { CATEGORIES, CONDITIONS } from '$lib/server/types';
 import { storeUpload } from '$lib/server/uploads';
 
 export function load(event) {
@@ -17,17 +17,7 @@ export const actions = {
 		if ('error' in parsed) return fail(400, { error: parsed.error, values: parsed.raw });
 		const upload = await storeUpload(form.get('image'));
 		if (!upload.ok) return fail(400, { error: upload.error, values: parsed.raw });
-
-		const listing = {
-			id: id('lst'),
-			sellerId: user.id,
-			...parsed.value,
-			image: upload.name,
-			status: 'active' as const,
-			createdAt: Date.now()
-		};
-		db.listings.push(listing);
-		save();
-		redirect(303, `/listings/${listing.id}`);
+		const id = createListing(user.id, parsed.value, upload.name);
+		redirect(303, `/listings/${id}`);
 	}
 };

@@ -1,35 +1,41 @@
-import { CATEGORIES, CONDITIONS } from '$lib/server/db';
-import { activeListings, withSeller } from '$lib/server/listings';
+import { convert, parseAmount } from '$lib/currency';
+import { browse } from '$lib/server/listings';
+import { getRates } from '$lib/server/rates';
+import { CATEGORIES, CONDITIONS } from '$lib/server/types';
 
-export function load({ url }) {
-	const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-	const category = url.searchParams.get('category') ?? '';
-	const condition = url.searchParams.get('condition') ?? '';
-	const verifiedOnly = url.searchParams.get('verified') === '1';
-	const sort = url.searchParams.get('sort') ?? 'new';
-	const min = Number(url.searchParams.get('min')) || 0;
-	const max = Number(url.searchParams.get('max')) || 0;
+export function load({ url, locals }) {
+	const p = url.searchParams;
+	const sort = (['new', 'price-asc', 'price-desc'] as const).find((s) => s === p.get('sort')) ?? 'new';
+	const rates = getRates();
+	// Price filters are typed in the viewer's currency; listings are compared in USD.
+	const toUsd = (v: string | null) => {
+		const minor = v ? parseAmount(v) : null;
+		return minor ? convert(minor, locals.currency, 'USD', rates) : undefined;
+	};
 
-	let list = activeListings().map(withSeller);
-	if (q) list = list.filter((l) => `${l.title} ${l.description} ${l.category}`.toLowerCase().includes(q));
-	if (category) list = list.filter((l) => l.category === category);
-	if (condition) list = list.filter((l) => l.condition === condition);
-	if (verifiedOnly) list = list.filter((l) => l.seller.verified);
-	if (min) list = list.filter((l) => l.priceCents >= min * 100);
-	if (max) list = list.filter((l) => l.priceCents <= max * 100);
-
-	list.sort((a, b) => {
-		if (sort === 'price-asc') return a.priceCents - b.priceCents;
-		if (sort === 'price-desc') return b.priceCents - a.priceCents;
-		return b.createdAt - a.createdAt;
+	const result = browse({
+		q: p.get('q')?.slice(0, 100) ?? '',
+		category: p.get('category') ?? '',
+		condition: p.get('condition') ?? '',
+		verifiedOnly: p.get('verified') === '1',
+		minUsd: toUsd(p.get('min')),
+		maxUsd: toUsd(p.get('max')),
+		sort,
+		page: Number(p.get('page')) || 1
 	});
-	// Sold-out items sink to the bottom.
-	list.sort((a, b) => Number(a.stock === 0) - Number(b.stock === 0));
 
 	return {
-		listings: list,
+		...result,
 		categories: CATEGORIES,
 		conditions: CONDITIONS,
-		filters: { q: url.searchParams.get('q') ?? '', category, condition, verifiedOnly, sort, min: min || '', max: max || '' }
+		filters: {
+			q: p.get('q') ?? '',
+			category: p.get('category') ?? '',
+			condition: p.get('condition') ?? '',
+			verifiedOnly: p.get('verified') === '1',
+			sort,
+			min: p.get('min') ?? '',
+			max: p.get('max') ?? ''
+		}
 	};
 }

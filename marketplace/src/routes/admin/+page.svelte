@@ -56,6 +56,20 @@
 	</div>
 {/if}
 
+<h2 class="history-title">Exchange rates</h2>
+<form method="POST" action="?/rates" use:enhance class="card stack">
+	<p class="muted small">Units of each currency per 1 US dollar. Prices are converted with these for buyers in other regions. Last updated {ago(data.fx.updatedAt)}. Set <code>FX_API_URL</code> to refresh them automatically.</p>
+	<div class="rates">
+		{#each data.fx.rows as r (r.code)}
+			<label class="field">
+				<span class="small"><b>{r.code}</b> <span class="muted">{r.name}</span></span>
+				<input name={r.code} type="number" step="any" min="0" value={r.rate} disabled={r.code === 'USD'} required />
+			</label>
+		{/each}
+	</div>
+	<div><button class="btn primary">Save rates</button></div>
+</form>
+
 <h2 class="history-title">Recent decisions</h2>
 <div class="card table-wrap">
 	<table>
@@ -112,6 +126,11 @@
 	}
 	.details dd {
 		margin: 0;
+	}
+	.rates {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		gap: 12px;
 	}
 	.history-title {
 		margin-top: 40px;

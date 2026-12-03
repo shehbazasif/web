@@ -1,0 +1,21 @@
+# One-click deploy on Render: New → Blueprint → pick this repository.
+services:
+  - type: web
+    name: bazaar-marketplace
+    runtime: docker
+    rootDir: marketplace
+    plan: starter # persistent disks need a paid plan; on "free" the data resets on each deploy
+    healthCheckPath: /healthz
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      - key: ORIGIN
+        sync: false # set to your public URL, e.g. https://bazaar.onrender.com
+      - key: ADDRESS_HEADER
+        value: x-forwarded-for
+      - key: XFF_DEPTH
+        value: "1"
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1

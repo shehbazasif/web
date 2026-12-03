@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 
 	let { data, children } = $props();
@@ -34,6 +35,21 @@
 		</form>
 
 		<nav class="nav">
+			<form method="POST" action="/currency" class="currency" use:enhance={() => async ({ update }) => update({ invalidateAll: true })}>
+				<input type="hidden" name="next" value={page.url.pathname + page.url.search} />
+				<label class="sr-only" for="currency-select">Currency</label>
+				<select
+					id="currency-select"
+					name="currency"
+					value={data.currency}
+					onchange={(e) => e.currentTarget.form?.requestSubmit()}
+					title={data.currencyAuto ? 'Picked for your region' : 'Your choice'}
+				>
+					{#each data.currencies as c}<option value={c.code} title={c.name}>{c.code}</option>{/each}
+					{#if !data.currencyAuto}<option value="auto">Auto</option>{/if}
+				</select>
+				<noscript><button class="btn small">Set</button></noscript>
+			</form>
 			<a class="btn primary small" href="/sell">+ Sell</a>
 			{#if data.user}
 				<a class="icon-link" href="/cart" aria-label="Cart">
@@ -120,6 +136,22 @@
 		align-items: center;
 		gap: 12px;
 		margin-left: auto;
+	}
+	.currency select {
+		width: auto;
+		padding: 6px 8px;
+		font-size: 0.85rem;
+		font-weight: 600;
+		background: var(--surface-2);
+		border-color: transparent;
+		max-width: 92px;
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
 	}
 	.icon-link {
 		color: var(--text);

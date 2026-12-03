@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { date, money } from '$lib/format';
+	import Price from '$lib/components/Price.svelte';
+	import { formatMoney } from '$lib/currency';
+	import { date } from '$lib/format';
 	let { data } = $props();
 	const verified = $derived(data.sellerStatus === 'verified');
 </script>
@@ -31,7 +33,7 @@
 	</div>
 {:else}
 	<div class="stats">
-		<div class="card"><span class="muted small">Revenue</span><b>{money(data.stats.revenueCents)}</b></div>
+		<div class="card"><span class="muted small">Revenue</span><b>{formatMoney(data.stats.revenueMinor, data.currency)}</b></div>
 		<div class="card"><span class="muted small">Orders to ship</span><b>{data.stats.toShip}</b>{#if data.stats.toShip}<a class="small" href="/orders?tab=sales">Ship now →</a>{/if}</div>
 		<div class="card"><span class="muted small">Units sold</span><b>{data.stats.unitsSold}</b></div>
 		<div class="card"><span class="muted small">Active listings</span><b>{data.stats.activeListings}</b></div>
@@ -46,7 +48,7 @@
 					{#each data.listings as l (l.id)}
 						<tr>
 							<td><a href="/listings/{l.id}">{l.title}</a></td>
-							<td>{money(l.priceCents)}</td>
+							<td>{formatMoney(l.priceMinor, l.currency)}{#if l.currency !== data.currency}<div class="muted small"><Price minor={l.priceMinor} currency={l.currency} /></div>{/if}</td>
 							<td>{#if l.stock === 0}<span class="badge danger">Sold out</span>{:else}{l.stock}{/if}</td>
 							<td>{l.sold}</td>
 							<td class="muted">{date(l.createdAt)}</td>

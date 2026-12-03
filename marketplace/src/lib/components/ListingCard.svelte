@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { money } from '$lib/format';
+	import Price from './Price.svelte';
 	import ProductImage from './ProductImage.svelte';
 
 	let {
@@ -8,7 +8,8 @@
 		listing: {
 			id: string;
 			title: string;
-			priceCents: number;
+			priceMinor: number;
+			currency: string;
 			category: string;
 			condition: string;
 			location: string;
@@ -25,7 +26,7 @@
 		{#if listing.stock === 0}<span class="badge danger sold">Sold out</span>{/if}
 	</div>
 	<div class="body">
-		<div class="price">{money(listing.priceCents)}</div>
+		<div class="price"><Price minor={listing.priceMinor} currency={listing.currency} /></div>
 		<div class="title">{listing.title}</div>
 		<div class="meta muted small">{listing.condition} · {listing.location}</div>
 		<div class="seller small">

@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import ProductImage from '$lib/components/ProductImage.svelte';
-	import { money } from '$lib/format';
+	import Price from '$lib/components/Price.svelte';
+	import { convert, formatMoney } from '$lib/currency';
 
 	let { data, form } = $props();
-	const total = $derived(data.lines.reduce((s, l) => s + l.priceCents * l.qty, 0));
-	const sellers = $derived(new Set(data.lines.map((l) => l.seller.id)).size);
+	const total = $derived(data.lines.reduce((s, l) => s + convert(l.priceMinor, l.currency, data.currency, data.rates) * l.qty, 0));
+	const sellers = $derived(new Set(data.lines.map((l) => l.sellerId)).size);
 	let busy = $state(false);
 </script>
 
@@ -24,8 +25,8 @@
 					<div class="info">
 						<a href="/listings/{line.listingId}"><b>{line.title}</b></a>
 						<div class="small muted">
-							Sold by {line.seller.name}
-							{#if line.seller.verified}<span class="badge ok">✓ Verified</span>{/if}
+							Sold by {line.sellerName}
+							{#if line.sellerVerified}<span class="badge ok">✓ Verified</span>{/if}
 						</div>
 						<div class="row small">
 							<form method="POST" action="?/update" use:enhance class="row qty">
@@ -39,7 +40,7 @@
 							</form>
 						</div>
 					</div>
-					<div class="line-total">{money(line.priceCents * line.qty)}</div>
+					<div class="line-total"><Price minor={line.priceMinor * line.qty} currency={line.currency} original /></div>
 				</div>
 			{/each}
 		</div>
@@ -58,12 +59,12 @@
 		>
 			<h2>Checkout</h2>
 			{#if form?.error}<div class="notice error">{form.error}</div>{/if}
-			{#if !data.user.emailVerified}
+			{#if !data.buyer.emailVerified}
 				<div class="notice warn">Verify your email before placing an order. <a href="/verify-email?next=/cart">Verify now</a></div>
 			{/if}
 			<div class="field">
 				<label for="shippingName">Recipient name</label>
-				<input id="shippingName" name="shippingName" required value={form?.shippingName ?? data.user.name} autocomplete="name" />
+				<input id="shippingName" name="shippingName" required value={form?.shippingName ?? data.buyer.name} autocomplete="name" />
 			</div>
 			<div class="field">
 				<label for="shippingAddress">Shipping address</label>
@@ -74,9 +75,10 @@
 				<label><input type="radio" name="paymentMethod" value="cod" checked={form?.paymentMethod !== 'card'} /> Cash on delivery</label>
 				<label><input type="radio" name="paymentMethod" value="card" checked={form?.paymentMethod === 'card'} /> Card <span class="muted small">(demo — nothing is charged)</span></label>
 			</fieldset>
-			<div class="row total"><span>Total</span><span class="spacer"></span><b>{money(total)}</b></div>
+			<div class="row total"><span>Total</span><span class="spacer"></span><b>{formatMoney(total, data.currency)}</b></div>
+			<p class="small muted">You pay in {data.currency}. Change it from the currency menu at the top.</p>
 			{#if sellers > 1}<p class="small muted">This creates {sellers} orders, one per seller.</p>{/if}
-			<button class="btn primary block" disabled={busy || !data.user.emailVerified}>{busy ? 'Placing order…' : 'Place order'}</button>
+			<button class="btn primary block" disabled={busy || !data.buyer.emailVerified}>{busy ? 'Placing order…' : 'Place order'}</button>
 		</form>
 	</div>
 {/if}
@@ -123,6 +125,7 @@
 	}
 	.line-total {
 		font-weight: 700;
+		text-align: right;
 	}
 	.pay {
 		border: 0;

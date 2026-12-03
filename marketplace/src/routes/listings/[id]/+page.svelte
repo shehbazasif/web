@@ -2,7 +2,8 @@
 	import { enhance } from '$app/forms';
 	import ListingCard from '$lib/components/ListingCard.svelte';
 	import ProductImage from '$lib/components/ProductImage.svelte';
-	import { date, money } from '$lib/format';
+	import Price from '$lib/components/Price.svelte';
+	import { date } from '$lib/format';
 
 	let { data, form } = $props();
 	const l = $derived(data.listing);
@@ -19,7 +20,7 @@
 	<div class="stack">
 		<div>
 			<h1>{l.title}</h1>
-			<div class="price">{money(l.priceCents)}</div>
+			<div class="price"><Price minor={l.priceMinor} currency={l.currency} original /></div>
 			<div class="row small muted">
 				<span class="badge">{l.condition}</span>
 				<span>📍 {l.location}</span>
