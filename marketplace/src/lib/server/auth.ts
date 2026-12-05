@@ -9,6 +9,8 @@ import type { User } from './types';
 export const SESSION_COOKIE = 'mk_session';
 const SESSION_TTL = 30 * 86_400_000;
 const CODE_TTL = 15 * 60_000;
+// Secure cookies only travel over https. Allow plain http when the site address is http (e.g. localhost).
+const SECURE_COOKIES = !dev && !env.ORIGIN?.startsWith('http://');
 
 /** When true, email codes are shown on screen because no email provider is configured. */
 export const DEMO_MODE = env.DEMO_MODE !== 'false';
@@ -16,7 +18,7 @@ export const DEMO_MODE = env.DEMO_MODE !== 'false';
 export function createSession(cookies: Cookies, userId: string) {
 	const id = token();
 	q('INSERT INTO sessions (id, user_id, expires) VALUES (?, ?, ?)').run(id, userId, Date.now() + SESSION_TTL);
-	cookies.set(SESSION_COOKIE, id, { path: '/', httpOnly: true, sameSite: 'lax', secure: !dev, maxAge: SESSION_TTL / 1000 });
+	cookies.set(SESSION_COOKIE, id, { path: '/', httpOnly: true, sameSite: 'lax', secure: SECURE_COOKIES, maxAge: SESSION_TTL / 1000 });
 }
 
 export function destroySession(cookies: Cookies, sessionId: string | null) {

@@ -16,6 +16,12 @@ import os from 'node:os';
 process.env.BODY_SIZE_LIMIT ??= '8M'; // photo and ID uploads are up to 5 MB
 process.env.SHUTDOWN_TIMEOUT ??= '15'; // seconds to finish in-flight requests on deploy
 
+// SvelteKit needs the public address to accept form posts. When running on your
+// own computer without one, assume http://localhost. On a real host, set ORIGIN.
+if (!process.env.ORIGIN && process.env.NODE_ENV !== 'production') {
+	process.env.ORIGIN = `http://localhost:${process.env.PORT || 3000}`;
+}
+
 const workers = Math.max(1, Number(process.env.WEB_CONCURRENCY) || os.availableParallelism());
 
 if (cluster.isPrimary && workers > 1) {
