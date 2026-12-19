@@ -29,6 +29,8 @@ useSeoMeta({ title: `${p.client}: ${p.title} — ${profile.name}`, description: 
       </SelectionFrame>
     </div>
 
+    <DeviceShowcase v-if="p.live" :only="p.slug" :heading="false" class="mt-24" />
+
     <div class="mx-auto grid max-w-6xl gap-16 px-4 py-24 sm:px-8 md:grid-cols-[1fr_2fr]">
       <h2 class="eyebrow">The problem</h2>
       <p class="t-lead !text-[clamp(1.25rem,2vw,1.625rem)]">{{ p.problem }}</p>

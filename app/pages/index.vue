@@ -81,6 +81,9 @@ const pad = (n: number) => String(n + 1).padStart(2, '0')
       </div>
     </section>
 
+    <!-- LIVE WORK on animated device mockups -->
+    <DeviceShowcase />
+
     <SpecGap :px="96" />
 
     <!-- WORK -->
@@ -123,8 +126,9 @@ const pad = (n: number) => String(n + 1).padStart(2, '0')
                     <dd class="mt-2 text-[15px] leading-snug text-muted">{{ o.label }}</dd>
                   </div>
                 </dl>
-                <div class="mt-auto pt-8">
-                  <NuxtLink :to="`/work/${p.slug}`" class="btn btn-line w-full sm:w-auto">Read the case study <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span></NuxtLink>
+                <div class="mt-auto flex flex-wrap gap-3 pt-8">
+                  <NuxtLink :to="`/work/${p.slug}`" class="btn btn-line flex-1 sm:flex-none">Read the case study <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span></NuxtLink>
+                  <a v-if="p.live" :href="p.live.url" target="_blank" rel="noopener" class="btn btn-dark flex-1 sm:flex-none">Live site <span aria-hidden="true">↗</span></a>
                 </div>
               </div>
             </article>

@@ -28,6 +28,8 @@ export interface Project {
   role: string
   platform: string
   status?: string
+  /** Live site, shown on the animated MacBook + iPhone mockups. */
+  live?: { url: string; host: string; desk: string; phone: string; accent: string }
   summary: string
   mock: Mock
   outcome: { value: string; label: string }[]
@@ -47,6 +49,7 @@ export const projects: Project[] = [
     status: 'In progress',
     summary: 'Booking page, team calendar and customer list for salons, barbers and spas, designed and built end to end.',
     mock: 'booking',
+    live: { url: 'https://reventos.feroferto.com', host: 'reventos.feroferto.com', desk: '/shots/rv-desk.webp', phone: '/shots/rv-phone.webp', accent: '#E2124F' },
     outcome: [
       { value: '0', label: 'accounts needed to book' },
       { value: '5', label: 'languages, Greek first' },
@@ -70,6 +73,7 @@ export const projects: Project[] = [
     status: 'Current client',
     summary: 'Onboarding, verification, gear and payroll for delivery riders working with EFOOD and Wolt in Greece.',
     mock: 'rider',
+    live: { url: 'https://feroferto.com', host: 'feroferto.com', desk: '/shots/ff-desk.webp', phone: '/shots/ff-phone.webp', accent: '#EA4821' },
     outcome: [
       { value: '5', label: 'stages, sign-up to payroll' },
       { value: '2', label: 'delivery platforms in one account' },
